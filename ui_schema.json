@@ -1,0 +1,193 @@
+{
+  "schema_version": "1.2",
+  "phase_labels": {
+    "setup": "选择拍卖规则",
+    "consign": "送拍",
+    "pair": "寻找联合委托",
+    "open": "公开竞价",
+    "once": "优先承购",
+    "price": "制定一口价",
+    "buy": "应价买入",
+    "sealed": "秘密竞标",
+    "round_end": "本轮封盘",
+    "finished": "最终结算"
+  },
+  "rules_guide": {
+    "title": "怎么玩《决战苏富比》",
+    "sections": [
+      {
+        "heading": "目标与准备",
+        "paragraphs": [
+          "每席获得 150 万现金，首名拍卖主持人随机确定。四轮后，手牌作废，现金最多者获胜。同额共享胜利。手牌与现金只供本人查看，已买入的藏品公开。",
+          "存档桌规以桌面存档内的 170 张牌开局。3、4、5、6、7、8 人的起手数依次是 11、10、10、8、8、8，第二、三轮每人各补 8、5、3、3、2、2 张。第四轮不补。",
+          "印刷手册使用 84 种藏品各一张，按《决战苏富比》手册第 2 页人数表发牌。8 人起手 6 张，每次补 2 张。其余人数同上。",
+          "大拍卖沿用存档的扩充牌堆和暗标桌规。7、8、9、10 人分别起手 20、17、15、14 张，一次发齐。"
+        ]
+      },
+      {
+        "heading": "送拍与落槌",
+        "paragraphs": [
+          "轮到你时点选一张手牌。牌角标志决定拍法，皇冠数用于回合末估价。普通拍卖由买家付款给卖家，卖家买下自己的拍品时付款给银行。无人出价时卖家免费收下，一口价须按标价自购。",
+          "公开竞价允许任何人随时抬高当前报价。停叫只对当前价格生效，有人加价后可再次出价。其余席位全部停叫后落槌。",
+          "优先承购从卖家左手起顺时针叫一圈，每人加价或放弃一次，卖家最后决定。最高者买入。",
+          "一口价由卖家定价，金额须在自己现金范围内。从卖家左手起，首个应价者买入。"
+        ]
+      },
+      {
+        "heading": "暗标与失窃品",
+        "paragraphs": [
+          "普通暗标每人秘密提交一个整数金额，0 表示不出价。全员交齐后同时亮标，最高者得标，全零由卖家免费收下。",
+          "存档桌规和大拍卖按存档说明，将所有亮出的报价交给银行。同价从卖家左手起顺时针择优。印刷手册只由得主付款，其余人收回报价；卖家同列最高时优先，再从其左手顺时针择优。",
+          "黑边失窃品由卖家以外的所有人暗标。现金充足须至少出 1 万，余额为零可交零。最低者拿牌并收回出价，其余人将报价交银行。最低同价从卖家左手起择优。黑边牌不能参与联合拍卖。"
+        ]
+      },
+      {
+        "heading": "联合拍卖",
+        "paragraphs": [
+          "先打出联合拍卖牌。原卖家先决定是否加入自己另一张同色牌，随后从左手起依次询问。搭拍牌必须为同色的非联合、非黑边牌。无人搭拍，原卖家免费取得该牌。",
+          "搭拍者成为新主持人，两件按第二张的标志一起拍卖，作为一份标的叫价。正常货款由两名出牌人平分，奇数多出的 1 万归新主持人。买家自己应得的一份交银行。存档桌规下的暗标直接向银行缴款。",
+          "下次由新主持人的左手开始送拍。没有手牌者仍能竞买，轮到其送拍时跳过。"
+        ]
+      },
+      {
+        "heading": "第六件与结算",
+        "paragraphs": [
+          "同色第六件一亮出即封盘。这张牌计入该色出现件数，不拍卖。若由搭拍牌触发，两张都弃置。全桌最后一张手牌亮出仍未封盘时，也以此张封盘。下一轮由触发封盘者的左手先开始。",
+          "按本轮各色送拍件数排前三，第一、二、三名每冠分别增加 30、20、10 万。只给本轮出现的颜色发价码。件数相同优先顺序为大师名作（黑）、欧洲骑士（蓝）、希腊神像（绿）、埃及国宝（黄）、北欧精灵（红）。",
+          "只有本轮入榜的藏品按该色历轮累计价码乘皇冠数兑现。例：第一轮得 30 万，第二轮得 10 万，第二轮的一件三皇冠藏品可兑 120 万。掉出前三时本轮价值为零，历史价码留存。",
+          "黑边失窃品照样计入排名。该色入榜时持有人向银行缴同额罚款。所有藏品在轮末清算，现金最低为零，未送拍的手牌留待下一轮。点“五类行情”可查各品类件数、累计单价与历轮价码。"
+        ]
+      }
+    ]
+  },
+  "reference": {
+    "title": "拍卖会价码板",
+    "images": [
+      {
+        "asset_id": "market-board",
+        "alt": "五色艺术品的价码板与平手优先顺序",
+        "caption": "同件数时，按版图从左到右排名。"
+      }
+    ]
+  },
+  "components": [
+    {
+      "component": "sandbox_panel"
+    },
+    {
+      "component": "row"
+    },
+    {
+      "component": "action_bar"
+    },
+    {
+      "component": "secret_drawer"
+    },
+    {
+      "component": "table_scene"
+    }
+  ],
+  "assets": {
+    "cover": "assets/cover.webp",
+    "table": "assets/table.webp",
+    "images": {
+      "art-4700": "assets/art-4700.webp",
+      "art-4701": "assets/art-4701.webp",
+      "art-4702": "assets/art-4702.webp",
+      "art-4703": "assets/art-4703.webp",
+      "art-4704": "assets/art-4704.webp",
+      "art-4705": "assets/art-4705.webp",
+      "art-4706": "assets/art-4706.webp",
+      "art-4707": "assets/art-4707.webp",
+      "art-4708": "assets/art-4708.webp",
+      "art-4709": "assets/art-4709.webp",
+      "art-4710": "assets/art-4710.webp",
+      "art-4711": "assets/art-4711.webp",
+      "art-4712": "assets/art-4712.webp",
+      "art-4713": "assets/art-4713.webp",
+      "art-4714": "assets/art-4714.webp",
+      "art-4715": "assets/art-4715.webp",
+      "art-4716": "assets/art-4716.webp",
+      "art-4717": "assets/art-4717.webp",
+      "art-4718": "assets/art-4718.webp",
+      "art-4719": "assets/art-4719.webp",
+      "art-4720": "assets/art-4720.webp",
+      "art-4721": "assets/art-4721.webp",
+      "art-4722": "assets/art-4722.webp",
+      "art-4723": "assets/art-4723.webp",
+      "art-4724": "assets/art-4724.webp",
+      "art-4725": "assets/art-4725.webp",
+      "art-4726": "assets/art-4726.webp",
+      "art-4727": "assets/art-4727.webp",
+      "art-4728": "assets/art-4728.webp",
+      "art-4729": "assets/art-4729.webp",
+      "art-4730": "assets/art-4730.webp",
+      "art-4731": "assets/art-4731.webp",
+      "art-4732": "assets/art-4732.webp",
+      "art-4733": "assets/art-4733.webp",
+      "art-4734": "assets/art-4734.webp",
+      "art-4735": "assets/art-4735.webp",
+      "art-4736": "assets/art-4736.webp",
+      "art-4737": "assets/art-4737.webp",
+      "art-4738": "assets/art-4738.webp",
+      "art-4739": "assets/art-4739.webp",
+      "art-4740": "assets/art-4740.webp",
+      "art-4741": "assets/art-4741.webp",
+      "art-4742": "assets/art-4742.webp",
+      "art-4743": "assets/art-4743.webp",
+      "art-4744": "assets/art-4744.webp",
+      "art-4745": "assets/art-4745.webp",
+      "art-4746": "assets/art-4746.webp",
+      "art-4747": "assets/art-4747.webp",
+      "art-4751": "assets/art-4751.webp",
+      "art-4752": "assets/art-4752.webp",
+      "art-4753": "assets/art-4753.webp",
+      "art-4800": "assets/art-4800.webp",
+      "art-4801": "assets/art-4801.webp",
+      "art-4802": "assets/art-4802.webp",
+      "art-4803": "assets/art-4803.webp",
+      "art-4804": "assets/art-4804.webp",
+      "art-4805": "assets/art-4805.webp",
+      "art-4806": "assets/art-4806.webp",
+      "art-4807": "assets/art-4807.webp",
+      "art-4808": "assets/art-4808.webp",
+      "art-4809": "assets/art-4809.webp",
+      "art-4810": "assets/art-4810.webp",
+      "art-4811": "assets/art-4811.webp",
+      "art-4813": "assets/art-4813.webp",
+      "art-4815": "assets/art-4815.webp",
+      "art-4816": "assets/art-4816.webp",
+      "art-4817": "assets/art-4817.webp",
+      "art-4818": "assets/art-4818.webp",
+      "art-4819": "assets/art-4819.webp",
+      "art-4820": "assets/art-4820.webp",
+      "art-4821": "assets/art-4821.webp",
+      "art-4822": "assets/art-4822.webp",
+      "art-4823": "assets/art-4823.webp",
+      "art-4824": "assets/art-4824.webp",
+      "art-4825": "assets/art-4825.webp",
+      "art-4826": "assets/art-4826.webp",
+      "art-4827": "assets/art-4827.webp",
+      "art-4828": "assets/art-4828.webp",
+      "art-4829": "assets/art-4829.webp",
+      "art-4831": "assets/art-4831.webp",
+      "art-4832": "assets/art-4832.webp",
+      "art-4833": "assets/art-4833.webp",
+      "art-4834": "assets/art-4834.webp",
+      "art-4835": "assets/art-4835.webp",
+      "family-0": "assets/art-4740.webp",
+      "family-1": "assets/art-4813.webp",
+      "family-2": "assets/art-4831.webp",
+      "family-3": "assets/art-4723.webp",
+      "family-4": "assets/art-4715.webp",
+      "mode-table": "assets/table-mode.webp",
+      "mode-book": "assets/book-mode.webp",
+      "mode-gala": "assets/gala-mode.webp",
+      "market-board": "assets/market-board.webp",
+      "back": "assets/back.webp",
+      "quote-10": "assets/quote-10.webp",
+      "quote-20": "assets/quote-20.webp",
+      "quote-30": "assets/quote-30.webp"
+    }
+  }
+}

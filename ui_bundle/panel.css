@@ -1,0 +1,38 @@
+/* 拍卖目录与行情表。沿用酒红色桌毡、暖金线条和印刷牌面的五种品类颜色。 */
+:root { color-scheme: dark; font-family: "Microsoft YaHei", sans-serif; color: #f5ead9; background: #251e23; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body, h1, h2, p { margin: 0; }
+main { padding: 14px 16px; border: 1px solid #66504a; border-radius: 9px; background: linear-gradient(145deg, #30242a, #201c20); }
+header { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; padding-bottom: 8px; border-bottom: 1px solid #6b5144; }
+h1, h2 { font-family: "Songti SC", SimSun, serif; }
+h1 { font-size: 1.2rem; }
+h2 { margin-bottom: 5px; font-size: 1.12rem; }
+header span, article p, #empty { font-size: .82rem; color: #dbc8b7; }
+.lots { display: flex; flex-wrap: wrap; gap: 12px 24px; margin: 12px 0; }
+article { display: flex; flex: 1 1 14rem; align-items: center; gap: 12px; min-width: 0; overflow-wrap: anywhere; }
+canvas { width: 64px; height: auto; flex: none; border-radius: 5px; }
+#quote, #result, #offers { font-size: .88rem; line-height: 1.5; overflow-wrap: anywhere; }
+#result:empty { display: none; }
+#result { margin-top: 6px; color: #f2d79f; }
+#offers { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin-top: 10px; }
+label { display: grid; gap: 3px; }
+input, button { min-height: 40px; padding: 5px 12px; border: 1px solid #927764; border-radius: 5px; font: inherit; }
+input { width: 8rem; background: #19171a; color: inherit; }
+button { cursor: pointer; background: #e1bd87; color: #2a1620; font-weight: 650; }
+button.secondary { background: transparent; color: #f1deca; }
+button:disabled { opacity: .55; cursor: default; }
+:focus-visible { outline: 2px solid #ffd994; outline-offset: 2px; }
+table { width: 100%; border-collapse: collapse; font-size: .875rem; font-variant-numeric: tabular-nums; }
+th, td { padding: 5px 3px; text-align: right; }
+th:first-child { text-align: left; }
+thead { color: #ccb9a8; font-size: .76rem; }
+tbody tr { border-top: 1px solid #493b3e; }
+th[data-family]::before { display: inline-block; content: ''; width: .58rem; height: .58rem; margin-right: .4rem; border: 1px solid #ffffff55; border-radius: 50%; background: #242225; }
+th[data-family="1"]::before { background: #557fc0; }
+th[data-family="2"]::before { background: #508768; }
+th[data-family="3"]::before { background: #caa356; }
+th[data-family="4"]::before { background: #b45360; }
+details { margin-top: 6px; }
+summary { padding: 4px 0; color: #ebc995; cursor: pointer; font-size: .85rem; }
+@media (max-width: 350px) { main { padding: 10px; } th, td { padding-inline: 2px; } }

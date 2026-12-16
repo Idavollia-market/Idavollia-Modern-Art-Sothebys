@@ -1,0 +1,39 @@
+schema_version: "1.2"
+plugin_id: modern_art_sothebys
+name: "现代艺术·决战苏富比"
+version: "0.2.0"
+engine_api_version: ">=1.0.0,<2.0.0"
+author: "AI Tabletop Engine contributors"
+license: "LicenseRef-UNLICENSED；原版美术归各自权利人"
+description: "在四轮拍卖中竞买五类艺术品，通过皇冠估价、联合委托和黑边失窃品竞赛争夺最高现金。"
+tags: ["现代艺术", "拍卖", "经济", "卡牌"]
+category: card_board
+kind: wasm
+wasm_entry: plugin.wasm
+sandbox_limits:
+  max_memory_mb: 16
+  max_fuel_per_call: 10000000
+players:
+  min: 3
+  max: 10
+modes:
+  supports_local_solo: true
+  supports_remote_multiplayer: true
+  supports_all_ai_sim: true
+  requires_ai_gm: false
+capabilities:
+  floor_modes: [sequential, open_floor, concurrent]
+  channels: [public]
+  guest_install_required: false
+permissions:
+  network_access: false
+  filesystem_scope: plugin_assets_ro
+ui:
+  sandbox_bundle:
+    panels:
+      auction:
+        entry: ui_bundle/auction.html
+      market:
+        entry: ui_bundle/market.html
+integrity:
+  content_sha256: null

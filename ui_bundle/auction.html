@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>本次拍卖</title>
+  <link rel="stylesheet" href="panel.css">
+  <script defer src="bridge.js"></script>
+  <script defer src="auction.js"></script>
+</head>
+<body>
+  <main>
+    <header><h1>本次拍卖</h1><span id="round"></span></header>
+    <div id="lots" class="lots"></div>
+    <p id="quote"></p>
+    <div id="offers" role="group" aria-label="拍卖操作" hidden>
+      <label id="amount-field" hidden><span id="amount-label"></span>
+        <input id="amount" type="number" step="1" inputmode="numeric" autocomplete="off" required>
+      </label>
+      <button id="submit" type="button" hidden></button>
+      <button id="pass" type="button" class="secondary" hidden></button>
+    </div>
+    <p id="result" role="status"></p>
+  </main>
+</body>
+</html>
