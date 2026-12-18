@@ -318,7 +318,11 @@ fn sealed_bids_reveal_together_and_resolve_by_seat_not_arrival_order() {
         list(&mut b, 4721);
         assert_eq!(b.phase().floor_mode, FloorMode::Concurrent);
         let before = b.project(viewer("audience", ViewerAccess::Spectator));
+        let waiting = b.project(viewer("p1", ViewerAccess::Player));
+        assert!(waiting.private_state.get("sealed_bid").is_none());
+        assert_eq!(waiting.public_state["gallery"][1]["hand_count"], b.hands[1].len());
         let private = step(&mut b, 2, "seal", json!({"amount":2}));
+        assert_eq!(waiting, b.project(viewer("p1", ViewerAccess::Player)));
         assert!(
             private
                 .iter()
@@ -546,14 +550,14 @@ fn table_picks_and_motion_obey_private_hand_ownership() {
         ("consign", "card_id", &json!(piece.key()))
     );
     for v in [&audience, &other] {
-        let json = serde_json::to_value(b.project(v.clone())).unwrap();
+        let projected = b.project(v.clone());
+        let json = serde_json::to_value(&projected).unwrap();
         assert!(!json.to_string().contains(&format!("\"{}\"", piece.key())));
-        assert!(
-            !b.context(v)
-                .to_string()
-                .contains(&format!("\"{}\"", piece.key()))
-        );
+        assert!(projected.allowed_actions.is_empty());
     }
+    let other_view = b.project(other.clone());
+    assert_eq!(other_view.private_state["cash"], 150);
+    assert_eq!(other_view.private_state["hand"].as_array().unwrap().len(), 20);
     let spectators = b.project(audience.clone());
     assert_eq!(spectators.private_state, json!({}));
     assert!(spectators.allowed_actions.is_empty());

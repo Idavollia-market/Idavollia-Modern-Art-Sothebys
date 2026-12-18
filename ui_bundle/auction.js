@@ -47,10 +47,10 @@ function lotCard(item, families) {
 
 function update(view, readOnly) {
   const state = view.public_state
-  const key = JSON.stringify(state.lot)
+  const key = JSON.stringify(state.lot ?? [])
   if (key !== lotKey) {
     lotKey = key
-    lots.replaceChildren(...state.lot.map(item => lotCard(item, state.family_order)))
+    lots.replaceChildren(...(state.lot ?? []).map(item => lotCard(item, state.family_order)))
   }
   const seller = view.players.find(seat => seat.actor_id === state.seller)
   document.querySelector('#round').textContent = '第 ' + view.round_num + ' 轮'

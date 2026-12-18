@@ -16,7 +16,7 @@ mod view;
 
 use alloc::{collections::BTreeSet, vec::Vec};
 use plugin_sdk::{AtpPlugin, PluginRng, abi::*, export_plugin};
-use serde_json::{Value, json};
+use serde_json::json;
 use state::{Board, Stage, public_event};
 
 /// 五色收藏品拍卖插件。
@@ -94,7 +94,7 @@ impl AtpPlugin for Sothebys {
             Err(message) => ValidationResult::Invalid {
                 code: "invalid_auction_action".into(),
                 message: message.into(),
-                hint: None,
+                hint: Some("请核对当前拍法和报价区间，加价须高于现价，密封出价只可提交一次。".into()),
             },
         })
     }
@@ -140,10 +140,6 @@ impl AtpPlugin for Sothebys {
 
     fn project_view(&self, input: ProjectViewInput) -> Result<ProjectedView, AbiError> {
         Ok(Board::decode(input.state.data)?.project(input.viewer))
-    }
-
-    fn extract_agent_context(&self, input: ExtractAgentContextInput) -> Result<Value, AbiError> {
-        Ok(Board::decode(input.state.data)?.context(&input.viewer))
     }
 
     fn project_presentation(

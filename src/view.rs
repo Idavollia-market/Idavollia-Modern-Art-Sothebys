@@ -98,9 +98,14 @@ impl Board {
     fn private_seat(&self, i: usize) -> Value {
         let hand=self.hands[i].iter().map(|card|{
             let art=card.art();
-            json!({"card_id":card.key(),"artwork":art.source,"family":art.family as u8,"method":art.method as u8,"crowns":art.crowns,"stolen":art.stolen})
+            json!({"card_id":card.key(),"family":art.family as u8,"method":art.method as u8,"crowns":art.crowns,"stolen":art.stolen})
         }).collect::<Vec<_>>();
-        json!({"cash":self.cash[i],"hand":hand,"sealed_bid":(self.stage==Stage::Sealed).then_some(self.responses[i]).flatten()})
+        let mut data = json!({"cash":self.cash[i],"hand":hand,"sealed_bid":(self.stage==Stage::Sealed).then_some(self.responses[i]).flatten()});
+        data.as_object_mut().unwrap().retain(|key, value| {
+            !value.is_null()
+                && !(matches!(key.as_str(), "hand") && value.as_array().is_some_and(|a| a.is_empty()))
+        });
+        data
     }
 
     fn private_view(&self, viewer: &ViewerContext) -> Value {
@@ -147,7 +152,7 @@ impl Board {
             }
             Stage::Sealed => "所有人密封出价，齐标后同时公开。".into(),
         };
-        format!("{} {}", instruction, self.last)
+        instruction
     }
 
     fn public_view(&self) -> Value {
@@ -159,14 +164,19 @@ impl Board {
                 let value=i32::from(art.crowns);
                 net_crowns[art.family as usize]+=if art.stolen {-value} else {value};
             }
-            json!({"actor_id":self.seats[i].actor_id,"artworks":cards.iter().map(|c|c.art().source).collect::<Vec<_>>(),"net_crowns":net_crowns})
+            json!({"actor_id":self.seats[i].actor_id,"hand_count":self.hands[i].len(),"artworks":cards.iter().map(|c|c.art().source).collect::<Vec<_>>(),"net_crowns":net_crowns})
         }).collect::<Vec<_>>();
-        json!({"summary":self.summary(),"mode":self.mode.id(),"counts":self.counts,"awards":self.awards,
+        let mut data = json!({"summary":self.summary(),"mode":self.mode.id(),"counts":self.counts,"awards":self.awards,
             "family_order":FAMILIES.map(|f|f.name()),"cumulative_prices":self.total_prices(),
             "lot":self.lot.iter().map(|c|{let a=c.art(); json!({"artwork":a.source,"name":a.name,"family":a.family as u8,"method":a.method as u8,"crowns":a.crowns,"stolen":a.stolen})}).collect::<Vec<_>>(),"seller":self.seats[self.seller].actor_id,
             "original_seller":self.seats[self.original].actor_id,"gallery":gallery,"deck_remaining":self.deck.len(),
             "high_bidder":self.leader.map(|i|&self.seats[i].actor_id),"price":self.price,
-            "final_cash":(self.stage==Stage::Finished).then_some(&self.cash),"victory":self.victory()})
+            "final_cash":(self.stage==Stage::Finished).then_some(&self.cash),"victory":self.victory()});
+        data.as_object_mut().unwrap().retain(|key, value| {
+            !value.is_null()
+                && !(matches!(key.as_str(), "lot") && value.as_array().is_some_and(|a| a.is_empty()))
+        });
+        data
     }
 
     fn market_zone(&self) -> TableZone {
@@ -445,10 +455,5 @@ impl Board {
             allowed_actions: choices.iter().map(Choice::descriptor).collect(),
             ui_directives: ui,
         }
-    }
-
-    pub fn context(&self, viewer: &ViewerContext) -> Value {
-        json!({"phase":self.stage.id(),"viewer_id":viewer.viewer_id,"round_num":self.round,"players":self.seats,
-            "public_state":self.public_view(),"private_state":self.private_view(viewer)})
     }
 }
