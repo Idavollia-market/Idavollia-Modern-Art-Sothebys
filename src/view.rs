@@ -377,14 +377,8 @@ impl Board {
                 panel_id: "auction".into(),
             });
         }
-        let mut market_row = vec![UiDirective::NamedSandboxPanel {
+        ui.push(UiDirective::NamedSandboxPanel {
             panel_id: "market".into(),
-        }];
-        if !choices.is_empty() {
-            market_row.push(UiDirective::ActionBar);
-        }
-        ui.push(UiDirective::Row {
-            children: market_row,
         });
         if let Some(i) = mine {
             let mut entries = vec![SecretEntry {

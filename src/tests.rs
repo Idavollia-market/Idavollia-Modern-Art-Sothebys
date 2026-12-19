@@ -455,8 +455,6 @@ fn panels_follow_public_lots_and_keep_seat_actions_available_without_a_bundle() 
         ] {
             let view = b.project(camera);
             let mut panels = vec![];
-            let mut rows = 0;
-            let mut bars = 0;
             assert!(matches!(
                 view.ui_directives[0],
                 UiDirective::TableScene { .. }
@@ -464,30 +462,12 @@ fn panels_follow_public_lots_and_keep_seat_actions_available_without_a_bundle() 
             for directive in &view.ui_directives {
                 match directive {
                     UiDirective::NamedSandboxPanel { panel_id } => {
-                        assert_eq!(panel_id, "auction");
                         panels.push(panel_id.as_str());
-                    }
-                    UiDirective::Row { children } => {
-                        rows += 1;
-                        assert!(
-                            matches!(children.first(), Some(UiDirective::NamedSandboxPanel { panel_id }) if panel_id == "market")
-                        );
-                        for child in children {
-                            match child {
-                                UiDirective::NamedSandboxPanel { panel_id } => {
-                                    panels.push(panel_id)
-                                }
-                                UiDirective::ActionBar => bars += 1,
-                                _ => panic!("分栏只能容纳行情与标准操作栏"),
-                            }
-                        }
                     }
                     UiDirective::TableScene { .. } | UiDirective::SecretDrawer { .. } => {}
                     _ => panic!("未登记的顶层指令"),
                 }
             }
-            assert_eq!(rows, 1);
-            assert_eq!(bars, usize::from(!view.allowed_actions.is_empty()));
             if auction_open {
                 assert_eq!(panels, ["auction", "market"]);
             } else {

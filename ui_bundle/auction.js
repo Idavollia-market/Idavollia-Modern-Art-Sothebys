@@ -10,8 +10,16 @@ const methods = ['公开竞价', '优先承购', '秘密竞标', '一口价', '�
 let offers = []
 let phaseSeq = 0
 let scope = ''
-let pending = ''
-let requestNumber = 0
+const bidDraft = window.connectDraft((state, message) => {
+  if (state.payload?.amount != null) amount.value = String(state.payload.amount)
+  else if (!state.action_type) amount.value = ''
+  passButton.setAttribute('aria-pressed', String(state.action_type === 'pass'))
+  submitButton.setAttribute('aria-pressed', String(!!state.action_type && state.action_type !== 'pass'))
+  submitButton.disabled = state.busy || submitButton.hidden
+  passButton.disabled = state.busy || passButton.hidden
+  amount.disabled = state.busy || document.querySelector('#amount-field').hidden
+  result.textContent = message
+})
 let lotKey = ''
 
 // 图集保留原存档的印刷格位：4700 系列占前六行，4800 系列从第七行开始，每行十格。
@@ -61,7 +69,6 @@ function update(view, readOnly) {
   const nextScope = JSON.stringify([view.room_id, view.viewer_id, phaseSeq, view.phase, key, offers.map(a => a.action_type)])
   if (nextScope !== scope) {
     scope = nextScope
-    pending = ''
     amount.value = ''
     result.textContent = ''
   }
@@ -70,7 +77,7 @@ function update(view, readOnly) {
   const bounds = primary?.payload_schema.properties?.amount
   controls.hidden = offers.length === 0
   document.querySelector('#amount-field').hidden = !bounds
-  amount.disabled = !bounds || Boolean(pending)
+  amount.disabled = !bounds || bidDraft.busy
   if (bounds) {
     amount.min = String(bounds.minimum)
     amount.max = String(bounds.maximum)
@@ -78,30 +85,24 @@ function update(view, readOnly) {
     document.querySelector('#amount-label').textContent = primary.label
   }
   submitButton.hidden = !primary
-  submitButton.disabled = !primary || Boolean(pending)
-  submitButton.textContent = bounds ? '确认' + primary.label.replace('（万）', '') : primary?.label || ''
+  submitButton.disabled = !primary || bidDraft.busy
+  submitButton.textContent = bounds ? '预填' + primary.label.replace('（万）', '') : primary?.label || ''
   passButton.hidden = !pass
-  passButton.disabled = !pass || Boolean(pending)
+  passButton.disabled = !pass || bidDraft.busy
   passButton.textContent = pass?.label || ''
 }
 
 function submit(offer) {
-  if (!offer || pending) return
+  if (!offer || bidDraft.busy) return
   const payload = {}
   if (offer.payload_schema.properties?.amount) {
     if (!amount.reportValidity() || !Number.isSafeInteger(amount.valueAsNumber)) return
     payload.amount = amount.valueAsNumber
   }
-  pending = offer.action_type + '-' + (++requestNumber)
-  submitButton.disabled = true
-  passButton.disabled = true
-  amount.disabled = true
-  result.textContent = '正在提交…'
-  parent.postMessage({ type: 'action_submit', request_id: pending, action_type: offer.action_type,
-    payload, expected_phase_seq: phaseSeq }, '*')
+  bidDraft.update(offer.action_type, payload)
 }
 
-// 宿主的沙盒只允许脚本。点击和回车都通过动作消息提交报价。
+// 宿主的沙盒只允许脚本。点击和回车都通过动作消息预填报价。
 submitButton.addEventListener('click', () => submit(offers.find(a => a.action_type !== 'pass')))
 amount.addEventListener('keydown', event => {
   if (event.key === 'Enter' && !event.isComposing) {
@@ -110,15 +111,4 @@ amount.addEventListener('keydown', event => {
   }
 })
 passButton.addEventListener('click', () => submit(offers.find(a => a.action_type === 'pass')))
-mountPanel(update, message => {
-  if (!pending || message.request_id !== pending) return
-  if (message.ok) {
-    result.textContent = '已提交，等待牌桌更新。'
-    return
-  }
-  pending = ''
-  result.textContent = message.error || '提交失败，请重试。'
-  submitButton.disabled = submitButton.hidden
-  passButton.disabled = passButton.hidden
-  amount.disabled = document.querySelector('#amount-field').hidden
-})
+mountPanel(update)
