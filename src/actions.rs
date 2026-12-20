@@ -5,11 +5,10 @@ use crate::{
     state::{Board, Mode, Stage, private_event, public_event},
 };
 use alloc::{format, vec, vec::Vec};
-use plugin_sdk::{PluginRng, abi::*};
+use plugin_sdk::abi::*;
 use serde_json::{Value, json};
 
 pub(crate) enum Choice {
-    Mode(Vec<Mode>),
     Consign(Vec<Card>),
     Pair(Vec<Card>),
     Raise(u32, u32),
@@ -21,7 +20,6 @@ pub(crate) enum Choice {
 }
 
 pub(crate) enum Decision {
-    Start(Mode),
     List(Card),
     Raise(u32),
     Price(u32),
@@ -34,7 +32,6 @@ pub(crate) enum Decision {
 impl Choice {
     pub fn id(&self) -> &'static str {
         match self {
-            Self::Mode(_) => "choose_mode",
             Self::Consign(_) => "consign",
             Self::Pair(_) => "pair",
             Self::Raise(..) => "raise",
@@ -48,7 +45,6 @@ impl Choice {
 
     fn label(&self) -> &'static str {
         match self {
-            Self::Mode(_) => "选择规则",
             Self::Consign(_) => "送拍藏品",
             Self::Pair(_) => "加入同色藏品",
             Self::Raise(..) => "加价（万）",
@@ -62,7 +58,6 @@ impl Choice {
 
     fn field(&self) -> Option<&'static str> {
         match self {
-            Self::Mode(_) => Some("mode"),
             Self::Consign(_) | Self::Pair(_) => Some("card_id"),
             Self::Price(_) | Self::Raise(..) | Self::Seal(..) => Some("amount"),
             _ => None,
@@ -82,9 +77,6 @@ impl Choice {
         let mut required = vec![];
         if let Some(field) = self.field() {
             let schema = match self {
-                Self::Mode(modes) => {
-                    json!({"type":"string","title":"开局规则","enum":modes.iter().map(|m|m.id()).collect::<Vec<_>>() })
-                }
                 Self::Consign(cards) | Self::Pair(cards) => {
                     json!({"type":"string","title":"选择手牌","enum":cards.iter().map(|c|c.key()).collect::<Vec<_>>() })
                 }
@@ -105,7 +97,6 @@ impl Choice {
 
     fn payload(&self) -> Value {
         match self {
-            Self::Mode(modes) => json!({"mode":modes[0].id()}),
             Self::Consign(cards) | Self::Pair(cards) => json!({"card_id":cards[0].key()}),
             _ => self
                 .bounds()
@@ -121,12 +112,6 @@ impl Choice {
             return Err("动作字段与拍卖阶段不符");
         }
         match self {
-            Self::Mode(modes) => modes
-                .iter()
-                .copied()
-                .find(|m| Some(m.id()) == payload["mode"].as_str())
-                .map(Decision::Start)
-                .ok_or("该玩法不支持当前人数"),
             Self::Consign(cards) | Self::Pair(cards) => cards
                 .iter()
                 .copied()
@@ -174,7 +159,6 @@ impl Board {
 
         let cash = self.cash[index];
         match self.stage {
-            Stage::Setup => vec![Choice::Mode(Mode::options(self.seats.len()))],
             Stage::Consign => vec![Choice::Consign(self.hands[index].clone())],
             Stage::Pair => {
                 let family = self.lot[0].art().family;
@@ -243,11 +227,9 @@ impl Board {
         &mut self,
         seat: usize,
         decision: Decision,
-        rng: &mut impl PluginRng,
         events: &mut Vec<NewEvent>,
     ) {
         match decision {
-            Decision::Start(mode) => self.start(mode, rng, events),
             Decision::List(card) => self.list(seat, card, events),
             Decision::Next => {
                 self.round += 1;

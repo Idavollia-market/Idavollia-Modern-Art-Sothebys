@@ -1,0 +1,81 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mode"
+  ],
+  "properties": {
+    "mode": {
+      "title": "拍卖规则",
+      "type": "string",
+      "default": "table",
+      "oneOf": [
+        {
+          "const": "table",
+          "title": "存档桌规",
+          "description": "170 张牌，分三次发牌。普通暗标所有人都要向银行支付自己的报价。",
+          "x-image": "mode-table"
+        },
+        {
+          "const": "book",
+          "title": "印刷手册",
+          "description": "84 种藏品各一张。普通暗标仅得主付款，其余玩家收回报价。",
+          "x-image": "mode-book"
+        },
+        {
+          "const": "gala",
+          "title": "大拍卖",
+          "description": "使用扩充牌堆，起手一次发齐。普通暗标所有人都要付款。",
+          "x-image": "mode-gala"
+        }
+      ]
+    }
+  },
+  "x-atp": {
+    "mode": {
+      "options": [
+        {
+          "value": "table",
+          "when": {
+            "players": [
+              3,
+              8
+            ]
+          },
+          "reason": "仅支持 3–8 人。"
+        },
+        {
+          "value": "book",
+          "when": {
+            "players": [
+              3,
+              8
+            ]
+          },
+          "reason": "仅支持 3–8 人。"
+        },
+        {
+          "value": "gala",
+          "when": {
+            "players": [
+              7,
+              10
+            ]
+          },
+          "reason": "大拍卖需要 7–10 人。"
+        }
+      ],
+      "cases": [
+        {
+          "when": {
+            "players": [
+              9,
+              10
+            ]
+          },
+          "default": "gala"
+        }
+      ]
+    }
+  }
+}

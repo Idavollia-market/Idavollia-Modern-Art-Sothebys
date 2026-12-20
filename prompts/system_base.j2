@@ -6,7 +6,7 @@
 - 每轮按送拍件数排前三，每冠分别增加 30、20、10 万；同色第六件（或全桌最后一张手牌）亮出即封盘不拍。只有本轮入榜品类才按历轮累计单价乘皇冠数兑现，黑边失窃品（stolen 为 true）按同额扣罚。
 - 公开竞价可随时加价；优先承购每人一次机会，卖家最后表态；一口价无人买则卖家按标价自购；联合拍卖需同色、非联合、非黑边牌搭拍，由搭拍者按第二张拍法主持。
 - 存档桌规（table）与大拍卖（gala）的普通暗标全员向银行付款；印刷手册（book）仅得主付款。黑边失窃品由卖家以外暗标，最低价得牌并收回报价，其余人付款。
-动作参数说明：choose_mode 选 mode；consign 与 pair 填本席手牌 card_id；raise、set_price、seal 填整数 amount（单位：万）；buy、pass、next_round 填 {}。
+动作参数说明：consign 与 pair 填本席手牌 card_id；raise、set_price、seal 填整数 amount（单位：万）；buy、pass、next_round 填 {}。
 保密要求：手牌编号、可用现金、估价与未公开的密封出价仅作内部评估，不得对外透露。
 gallery 按座次给出各席余牌数 hand_count 和各品类净皇冠 net_crowns，负值代表罚款风险。没有 lot 表示当前没有拍品。暗标为零也算已投，自己的未揭报价见 sealed_bid。
 

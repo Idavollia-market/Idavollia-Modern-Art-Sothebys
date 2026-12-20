@@ -69,9 +69,7 @@ fn step(b: &mut Board, i: usize, kind: &str, payload: Value) -> Vec<NewEvent> {
     let id = b.seats[i].actor_id.clone();
     let (actor, decision) = b.decide(&id, &action(kind, payload)).expect("这一步应合法");
     let mut events = vec![];
-    let mut rng = Seed(1, 0);
-    b.apply(actor, decision, &mut rng, &mut events);
-    assert_eq!(rng.1, 0, "开局之后不应消耗随机流");
+    b.apply(actor, decision, &mut events);
     events
 }
 
@@ -592,5 +590,25 @@ fn table_picks_and_motion_obey_private_hand_ownership() {
                 .unwrap()
                 .contains("hand-card-")
         );
+    }
+}
+
+#[test]
+fn room_settings_start_play_and_reject_unsupported_options() {
+    let open = |n: u32, config: Value| Sothebys.init_game(InitGameInput {
+        room_id: "room".into(), config, rng_seed: 18,
+        players: (1..=n).map(|seat_no| RoomPlayer {
+            id: format!("p{seat_no}"), seat_no, display_name: format!("玩家{seat_no}"), player_type: PlayerType::Ai,
+        }).collect(),
+    }, &mut Seed(18,0));
+    for config in ["table","book","gala"].map(|mode| json!({"mode":mode})) {
+        let out = open(7, config.clone()).unwrap();
+        let board = Board::decode(out.state.data).unwrap();
+        assert_eq!(board.mode.id(), config["mode"]);
+        assert_eq!(board.stage, Stage::Consign);
+        assert!(board.hands.iter().all(|hand| !hand.is_empty()));
+    }
+    for (n, config) in [(6, json!({"mode":"gala"})), (9, json!({"mode":"table"})), (10, json!({"mode":"book"}))] {
+        assert!(open(n, config).is_err());
     }
 }

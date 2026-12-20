@@ -27,7 +27,7 @@ impl AtpPlugin for Sothebys {
     fn init_game(
         &self,
         mut input: InitGameInput,
-        _: &mut impl PluginRng,
+        rng: &mut impl PluginRng,
     ) -> Result<InitGameOutput, AbiError> {
         input.players.retain(|p| p.player_type != PlayerType::Gm);
         input.players.sort_unstable_by_key(|p| p.seat_no);
@@ -71,12 +71,22 @@ impl AtpPlugin for Sothebys {
                 )
             })
             .collect();
-        let board = Board::new(input.room_id, seats);
-        let events = alloc::vec![public_event(
+        if !input.config.as_object().is_some_and(|fields| fields.keys().all(|key| key == "mode")) {
+            return Err(AbiError::new("invalid_config", "房间规则格式无效或含未知选项"));
+        }
+        let mut board = Board::new(input.room_id, seats);
+        let modes = state::Mode::options(board.seats.len());
+        let mode = match input.config.get("mode") {
+            None => modes[0],
+            Some(value) => modes.into_iter().find(|m| Some(m.id()) == value.as_str())
+                .ok_or_else(|| AbiError::new("invalid_config", "所选拍卖规则无效或与人数不符"))?,
+        };
+        let mut events = alloc::vec![public_event(
             "auction_house_opened",
             None,
             json!({"seats":board.seats.len()})
         )];
+        board.start(mode, rng, &mut events);
         Ok(InitGameOutput {
             state: PluginState {
                 data: board.encode()?,
@@ -102,7 +112,7 @@ impl AtpPlugin for Sothebys {
     fn apply_action(
         &self,
         input: ApplyActionInput,
-        rng: &mut impl PluginRng,
+        _: &mut impl PluginRng,
     ) -> Result<ApplyActionOutput, AbiError> {
         let mut state = input.state;
         let mut board = Board::decode(state.data)?;
@@ -111,7 +121,7 @@ impl AtpPlugin for Sothebys {
             .map_err(|m| AbiError::new("invalid_auction_action", m))?;
         let old_price = board.price;
         let mut events = Vec::new();
-        board.apply(i, decision, rng, &mut events);
+        board.apply(i, decision, &mut events);
         let phase = board.phase();
         // 自由竞价加价后，上一个价格下停叫的席位重新获得行动机会，旧价操作同时失效。
         let reenter_phase = phase.name == state.phase.name

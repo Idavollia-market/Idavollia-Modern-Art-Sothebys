@@ -3,7 +3,7 @@
 use crate::{
     actions::Choice,
     cards::{Card, FAMILIES},
-    state::{Board, Mode, Stage},
+    state::{Board, Stage},
 };
 use alloc::{format, string::String, vec, vec::Vec};
 use plugin_sdk::abi::*;
@@ -71,14 +71,6 @@ fn zone(id: &str, label: &str, slot: TableSlot, cards: Vec<TableCard>) -> TableZ
     }
 }
 
-fn mode_detail(mode: Mode) -> &'static str {
-    match mode {
-        Mode::Table => "存档的 170 张牌。分三次发牌，普通暗标亮出的钱全部交银行。",
-        Mode::Book => "84 种藏品各一张。按手册人数表发牌，普通暗标只有得主付款。",
-        Mode::Gala => "使用存档扩充牌堆。7 至 10 人开局一次发齐，沿用存档暗标付款规则。",
-    }
-}
-
 impl Board {
     fn player_viewer(&self, viewer: &ViewerContext) -> Option<usize> {
         (viewer.access == ViewerAccess::Player)
@@ -127,9 +119,6 @@ impl Board {
     fn summary(&self) -> String {
         let turn = &self.seats[self.turn].display_name;
         let instruction = match self.stage {
-            Stage::Setup => {
-                return format!("{turn} 选择开局规则。每人 150 万本金，四轮后按现金排名。");
-            }
             Stage::Finished => return self.victory().expect("终局已有结算").summary,
             Stage::RoundEnd => return format!("{} {turn} 开启下一轮。", self.last),
             Stage::Consign => format!("{turn} 选择一件手牌送拍。"),
@@ -263,102 +252,84 @@ impl Board {
             })
             .collect();
         let mut zones = vec![];
-        if self.stage == Stage::Setup {
-            let modes = Mode::options(self.seats.len())
-                .iter()
-                .map(|&m| {
-                    let mut card = tile(
-                        format!("mode-{}", m.id()),
-                        m.label().into(),
-                        Some(mode_detail(m).into()),
-                    );
-                    if !choices.is_empty() {
-                        card.pick = Some(pick("choose_mode", "mode", json!(m.id())));
-                    }
-                    card
-                })
-                .collect();
-            zones.push(zone("rules", "选择本场规则", TableSlot::Choices, modes));
+        let lot = self
+            .lot
+            .iter()
+            .enumerate()
+            .map(|(j, &c)| artwork(c, format!("lot:{j}")))
+            .collect();
+        let title = if matches!(self.stage, Stage::RoundEnd | Stage::Finished) {
+            "封盘弃置"
         } else {
-            let lot = self
-                .lot
+            "拍卖台"
+        };
+        let mut auction = zone("lot", title, TableSlot::Center, lot);
+        let prices = self.total_prices();
+        auction.tokens = Some(
+            FAMILIES
                 .iter()
                 .enumerate()
-                .map(|(j, &c)| artwork(c, format!("lot:{j}")))
-                .collect();
-            let title = if matches!(self.stage, Stage::RoundEnd | Stage::Finished) {
-                "封盘弃置"
+                .filter(|(i, _)| self.counts[*i] > 0)
+                .map(|(i, f)| TableToken {
+                    instance_id: None,
+                    asset_id: self
+                        .awards
+                        .last()
+                        .filter(|r| {
+                            matches!(self.stage, Stage::RoundEnd | Stage::Finished) && r[i] > 0
+                        })
+                        .map_or_else(|| format!("family-{i}"), |r| format!("quote-{}", r[i])),
+                    label: format!(
+                        "{} · {} 件 · 累计 {} 万/冠",
+                        f.name(),
+                        self.counts[i],
+                        prices[i]
+                    ),
+                    count: Some(u32::from(self.counts[i])),
+                })
+                .collect(),
+        );
+        zones.push(auction);
+        let mut back = tile("back".into(), "剩余牌库".into(), None);
+        back.face_down = true;
+        let mut pile = zone(
+            "deck",
+            "牌库",
+            TableSlot::Pile,
+            if self.deck.is_empty() {
+                vec![]
             } else {
-                "拍卖台"
+                vec![back]
+            },
+        );
+        pile.count = Some(self.deck.len() as u32);
+        zones.push(pile);
+        zones.push(self.market_zone());
+        if let Some(i) = mine.filter(|&seat| !self.hands[seat].is_empty()) {
+            let playable = choices.iter().find_map(|choice| match choice {
+                Choice::Consign(cards) | Choice::Pair(cards) => Some((choice.id(), cards)),
+                _ => None,
+            });
+            let cards = self.hands[i]
+                .iter()
+                .map(|&c| {
+                    let id = c.key();
+                    let mut tile = artwork(c, id.clone());
+                    if let Some((verb, available)) = playable
+                        && available.contains(&c)
+                    {
+                        tile.pick = Some(pick(verb, "card_id", json!(id)));
+                    }
+                    tile
+                })
+                .collect();
+            // 大拍卖起手可有二十张。候选区允许换行，并保留私有牌号供点选与飞牌定位。
+            let label = match playable {
+                Some(("consign", _)) => "点选一件藏品送拍",
+                Some(("pair", _)) => "点选同色藏品搭拍",
+                _ => "你的手牌",
             };
-            let mut auction = zone("lot", title, TableSlot::Center, lot);
-            let prices = self.total_prices();
-            auction.tokens = Some(
-                FAMILIES
-                    .iter()
-                    .enumerate()
-                    .filter(|(i, _)| self.counts[*i] > 0)
-                    .map(|(i, f)| TableToken {
-                        instance_id: None,
-                        asset_id: self
-                            .awards
-                            .last()
-                            .filter(|r| {
-                                matches!(self.stage, Stage::RoundEnd | Stage::Finished) && r[i] > 0
-                            })
-                            .map_or_else(|| format!("family-{i}"), |r| format!("quote-{}", r[i])),
-                        label: format!(
-                            "{} · {} 件 · 累计 {} 万/冠",
-                            f.name(),
-                            self.counts[i],
-                            prices[i]
-                        ),
-                        count: Some(u32::from(self.counts[i])),
-                    })
-                    .collect(),
-            );
-            zones.push(auction);
-            let mut back = tile("back".into(), "剩余牌库".into(), None);
-            back.face_down = true;
-            let mut pile = zone(
-                "deck",
-                "牌库",
-                TableSlot::Pile,
-                if self.deck.is_empty() {
-                    vec![]
-                } else {
-                    vec![back]
-                },
-            );
-            pile.count = Some(self.deck.len() as u32);
-            zones.push(pile);
-            zones.push(self.market_zone());
-            if let Some(i) = mine.filter(|&seat| !self.hands[seat].is_empty()) {
-                let playable = choices.iter().find_map(|choice| match choice {
-                    Choice::Consign(cards) | Choice::Pair(cards) => Some((choice.id(), cards)),
-                    _ => None,
-                });
-                let cards = self.hands[i]
-                    .iter()
-                    .map(|&c| {
-                        let id = c.key();
-                        let mut tile = artwork(c, id.clone());
-                        if let Some((verb, available)) = playable
-                            && available.contains(&c)
-                        {
-                            tile.pick = Some(pick(verb, "card_id", json!(id)));
-                        }
-                        tile
-                    })
-                    .collect();
-                // 大拍卖起手可有二十张。候选区允许换行，并保留私有牌号供点选与飞牌定位。
-                let label = match playable {
-                    Some(("consign", _)) => "点选一件藏品送拍",
-                    Some(("pair", _)) => "点选同色藏品搭拍",
-                    _ => "你的手牌",
-                };
-                zones.push(zone("hand", label, TableSlot::Choices, cards));
-            }
+            zones.push(zone("hand", label, TableSlot::Choices, cards));
         }
         UiDirective::TableScene {
             center_note: None,

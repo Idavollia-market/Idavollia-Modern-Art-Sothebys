@@ -64,7 +64,6 @@ impl Mode {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub(crate) enum Stage {
-    Setup,
     Consign,
     Pair,
     Open,
@@ -79,7 +78,6 @@ pub(crate) enum Stage {
 impl Stage {
     pub fn id(self) -> &'static str {
         match self {
-            Self::Setup => "setup",
             Self::Consign => "consign",
             Self::Pair => "pair",
             Self::Open => "open",
@@ -144,7 +142,7 @@ impl Board {
             room_id,
             seats,
             mode: Mode::options(n)[0],
-            stage: Stage::Setup,
+            stage: Stage::Consign,
             round: 1,
             turn: 0,
             original: 0,
@@ -159,7 +157,7 @@ impl Board {
             price: 0,
             leader: None,
             responses: vec![None; n],
-            last: "请选择本场拍卖采用的规则。".into(),
+            last: String::new(),
         }
     }
 
@@ -219,7 +217,7 @@ impl Board {
         events.push(public_event(
             "round_opened",
             None,
-            json!({"round":self.round,"deal":count,"mode":self.mode.id()}),
+            json!({"round":self.round,"deal":count,"mode":self.mode.id(),"summary":self.mode.label()}),
         ));
         self.next_consignor(self.turn, events);
     }
