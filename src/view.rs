@@ -204,7 +204,7 @@ impl Board {
         zone("market", "五类行情", TableSlot::Pile, rows)
     }
 
-    fn table(&self, viewer: &ViewerContext, choices: &[Choice]) -> UiDirective {
+    fn table(&self, viewer: &ViewerContext, choices: &[Choice]) -> StageComponent {
         let mine = self.player_viewer(viewer);
         let seats = self
             .seats
@@ -331,26 +331,38 @@ impl Board {
             };
             zones.push(zone("hand", label, TableSlot::Choices, cards));
         }
-        UiDirective::TableScene {
-            center_note: None,
-            seats,
-            zones,
-        }
+        StageComponent::TableScene { seats, zones }
     }
 
     pub fn project(&self, viewer: ViewerContext) -> ProjectedView {
         let mine = self.player_viewer(&viewer);
         let choices = mine.map(|i| self.choices(i)).unwrap_or_default();
-        let mut ui = vec![self.table(&viewer, &choices)];
+        let mut panels = Vec::new();
         // 封盘时桌心仍保留触发封盘的牌，但那件藏品已不可叫价。
         if !self.lot.is_empty() && !matches!(self.stage, Stage::RoundEnd | Stage::Finished) {
-            ui.push(UiDirective::NamedSandboxPanel {
+            panels.push(item(StageComponent::NamedSandboxPanel {
                 panel_id: "auction".into(),
-            });
+            }));
         }
-        ui.push(UiDirective::NamedSandboxPanel {
-            panel_id: "market".into(),
-        });
+        panels.push(
+            item(StageComponent::NamedSandboxPanel {
+                panel_id: "market".into(),
+            })
+            .height(fr(1)),
+        );
+        let sidebar = column(panels)
+            .key("sidebar")
+            .width(fr(1))
+            .height(fill())
+            .min_width(280)
+            .max_width(400);
+        let mut ui = vec![layout(row([
+            item(self.table(&viewer, &choices))
+                .width(fr(2))
+                .height(fill())
+                .min_width(480),
+            sidebar,
+        ]))];
         if let Some(i) = mine {
             let mut entries = vec![SecretEntry {
                 label: "可用现金".into(),

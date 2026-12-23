@@ -78,7 +78,22 @@ impl Choice {
         if let Some(field) = self.field() {
             let schema = match self {
                 Self::Consign(cards) | Self::Pair(cards) => {
-                    json!({"type":"string","title":"选择手牌","enum":cards.iter().map(|c|c.key()).collect::<Vec<_>>() })
+                    let options = cards
+                        .iter()
+                        .map(|c| {
+                            let art = c.art();
+                            let title = format!(
+                                "{}（{} · {}冠 · {}{}）",
+                                art.name,
+                                art.family.name(),
+                                art.crowns,
+                                art.method.label(),
+                                if art.stolen { " · 失窃" } else { "" }
+                            );
+                            json!({"const": c.key(), "title": title})
+                        })
+                        .collect::<Vec<_>>();
+                    json!({"type":"string","title":"选择手牌","oneOf":options})
                 }
                 _ => {
                     let (min, max) = self.bounds().expect("金额动作有合法区间");

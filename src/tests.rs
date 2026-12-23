@@ -441,6 +441,26 @@ fn last_card_closes_round_without_an_auction_and_empty_hands_skip_selling() {
     assert_eq!(b.turn, 2);
 }
 
+fn stage_components(view: &ProjectedView) -> Vec<&StageComponent> {
+    fn walk<'a>(node: &'a LayoutNode, out: &mut Vec<&'a StageComponent>) {
+        match node {
+            LayoutNode::Item { content, .. } => out.push(content),
+            LayoutNode::Row { children, .. } | LayoutNode::Column { children, .. } => {
+                for child in children {
+                    walk(child, out);
+                }
+            }
+        }
+    }
+    let mut out = Vec::new();
+    for dir in &view.ui_directives {
+        if let UiDirective::Layout { root } = dir {
+            walk(root, &mut out);
+        }
+    }
+    out
+}
+
 #[test]
 fn panels_follow_public_lots_and_keep_seat_actions_available_without_a_bundle() {
     let mut board = fixture(3);
@@ -452,20 +472,20 @@ fn panels_follow_public_lots_and_keep_seat_actions_available_without_a_bundle() 
             viewer("replay", ViewerAccess::AuthorizedReplay),
         ] {
             let view = b.project(camera);
-            let mut panels = vec![];
-            assert!(matches!(
-                view.ui_directives[0],
-                UiDirective::TableScene { .. }
-            ));
-            for directive in &view.ui_directives {
-                match directive {
-                    UiDirective::NamedSandboxPanel { panel_id } => {
-                        panels.push(panel_id.as_str());
-                    }
-                    UiDirective::TableScene { .. } | UiDirective::SecretDrawer { .. } => {}
-                    _ => panic!("未登记的顶层指令"),
-                }
-            }
+            assert!(matches!(view.ui_directives.first(), Some(UiDirective::Layout { .. })));
+            assert!(view.ui_directives[1..].iter().all(|d| matches!(d, UiDirective::SecretDrawer { .. })));
+            let serialized = serde_json::to_value(&view.ui_directives[0]).unwrap();
+            assert_eq!(serialized["component"], "layout");
+            assert!(!serialized.to_string().contains("center_note"));
+            let leaves = stage_components(&view);
+            assert!(matches!(leaves.first(), Some(StageComponent::TableScene { .. })));
+            let panels: Vec<&str> = leaves
+                .iter()
+                .filter_map(|c| match c {
+                    StageComponent::NamedSandboxPanel { panel_id } => Some(panel_id.as_str()),
+                    _ => None,
+                })
+                .collect();
             if auction_open {
                 assert_eq!(panels, ["auction", "market"]);
             } else {
@@ -498,11 +518,24 @@ fn table_picks_and_motion_obey_private_hand_ownership() {
     let audience = viewer("spectator", ViewerAccess::Spectator);
     let other = viewer(&b.seats[b.next(seller)].actor_id, ViewerAccess::Player);
     let before = b.project(owner.clone());
-    let scene = before
-        .ui_directives
+    let consign_offer = before
+        .allowed_actions
         .iter()
-        .find_map(|directive| {
-            if let UiDirective::TableScene { zones, .. } = directive {
+        .find(|a| a.action_type == "consign")
+        .unwrap();
+    let consign_options = consign_offer.payload_schema["properties"]["card_id"]["oneOf"]
+        .as_array()
+        .unwrap();
+    assert_eq!(consign_options.len(), 20);
+    assert!(
+        consign_options
+            .iter()
+            .any(|o| o["const"] == piece.key() && o["title"].as_str().is_some_and(|t| !t.is_empty()))
+    );
+    let scene = stage_components(&before)
+        .into_iter()
+        .find_map(|component| {
+            if let StageComponent::TableScene { zones, .. } = component {
                 Some(zones)
             } else {
                 None

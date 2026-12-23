@@ -3,6 +3,15 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body, h1, h2, p { margin: 0; }
+html[data-layout-height="allocated"],
+html[data-layout-height="allocated"] body {
+  height: 100%;
+  overflow: hidden;
+}
+html[data-layout-height="allocated"] main {
+  height: 100%;
+  overflow-y: auto;
+}
 main { padding: 14px 16px; border: 1px solid #66504a; border-radius: 9px; background: linear-gradient(145deg, #30242a, #201c20); }
 header { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; padding-bottom: 8px; border-bottom: 1px solid #6b5144; }
 h1, h2 { font-family: "Songti SC", SimSun, serif; }
