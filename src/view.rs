@@ -340,15 +340,18 @@ impl Board {
         let mut panels = Vec::new();
         // 封盘时桌心仍保留触发封盘的牌，但那件藏品已不可叫价。
         if !self.lot.is_empty() && !matches!(self.stage, Stage::RoundEnd | Stage::Finished) {
-            panels.push(item(StageComponent::NamedSandboxPanel {
-                panel_id: "auction".into(),
-            }));
+            panels.push(
+                item(StageComponent::NamedSandboxPanel {
+                    panel_id: "auction".into(),
+                })
+                .height(auto()),
+            );
         }
         panels.push(
             item(StageComponent::NamedSandboxPanel {
                 panel_id: "market".into(),
             })
-            .height(fr(1)),
+            .height(auto()),
         );
         let sidebar = column(panels)
             .key("sidebar")
