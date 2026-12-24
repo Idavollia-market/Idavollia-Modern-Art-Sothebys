@@ -9,20 +9,6 @@ use alloc::{format, string::String, vec, vec::Vec};
 use plugin_sdk::abi::*;
 use serde_json::{Value, json};
 
-fn pick(action: &str, field: &str, value: Value) -> TablePick {
-    TablePick {
-        action_type: action.into(),
-        field: field.into(),
-        value,
-        requires: vec![],
-        target_ids: vec![],
-        primary: true,
-        await_drop: None,
-        hint: None,
-        confirm: Some(true),
-    }
-}
-
 fn tile(asset: String, alt: String, detail: Option<String>) -> TableCard {
     TableCard {
         instance_id: None,
@@ -32,7 +18,7 @@ fn tile(asset: String, alt: String, detail: Option<String>) -> TableCard {
         detail,
         detail_placement: None,
         face_down: false,
-        pick: None,
+        value: None,
     }
 }
 
@@ -64,9 +50,6 @@ fn zone(id: &str, label: &str, slot: TableSlot, cards: Vec<TableCard>) -> TableZ
         slot,
         cards,
         count: None,
-        when_field: None,
-        order_field: None,
-        drops: None,
         tokens: None,
     }
 }
@@ -305,24 +288,16 @@ impl Board {
         pile.count = Some(self.deck.len() as u32);
         zones.push(pile);
         zones.push(self.market_zone());
+        let mut actions = Vec::new();
         if let Some(i) = mine.filter(|&seat| !self.hands[seat].is_empty()) {
             let playable = choices.iter().find_map(|choice| match choice {
                 Choice::Consign(cards) | Choice::Pair(cards) => Some((choice.id(), cards)),
                 _ => None,
             });
-            let cards = self.hands[i]
-                .iter()
-                .map(|&c| {
-                    let id = c.key();
-                    let mut tile = artwork(c, id.clone());
-                    if let Some((verb, available)) = playable
-                        && available.contains(&c)
-                    {
-                        tile.pick = Some(pick(verb, "card_id", json!(id)));
-                    }
-                    tile
-                })
-                .collect();
+            if let Some((verb, _)) = playable {
+                actions.push(TableAction::new(verb, vec![TableBinding::cards("hand", "card_id")]));
+            }
+            let cards = self.hands[i].iter().map(|&c| artwork(c, c.key())).collect();
             // 大拍卖起手可有二十张。候选区允许换行，并保留私有牌号供点选与飞牌定位。
             let label = match playable {
                 Some(("consign", _)) => "点选一件藏品送拍",
@@ -331,7 +306,7 @@ impl Board {
             };
             zones.push(zone("hand", label, TableSlot::Choices, cards));
         }
-        StageComponent::TableScene { seats, zones }
+        StageComponent::TableScene { seats, zones, actions }
     }
 
     pub fn project(&self, viewer: ViewerContext) -> ProjectedView {

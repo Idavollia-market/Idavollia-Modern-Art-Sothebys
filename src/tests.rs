@@ -537,11 +537,11 @@ fn table_picks_and_motion_obey_private_hand_ownership() {
             .iter()
             .any(|o| o["const"] == piece.key() && o["title"].as_str().is_some_and(|t| !t.is_empty()))
     );
-    let scene = stage_components(&before)
+    let (scene, actions) = stage_components(&before)
         .into_iter()
         .find_map(|component| {
-            if let StageComponent::TableScene { zones, .. } = component {
-                Some(zones)
+            if let StageComponent::TableScene { zones, actions, .. } = component {
+                Some((zones, actions))
             } else {
                 None
             }
@@ -550,21 +550,11 @@ fn table_picks_and_motion_obey_private_hand_ownership() {
     let hand = scene.iter().find(|z| z.id == "hand").unwrap();
     assert!(matches!(hand.slot, TableSlot::Choices));
     assert_eq!(hand.cards.len(), 20);
-    assert!(hand.cards.iter().all(|tile| tile.pick.is_some()));
-    let chosen = hand
-        .cards
-        .iter()
-        .find(|tile| tile.instance_id.as_deref() == Some(&piece.key()))
-        .unwrap();
-    let binding = chosen.pick.as_ref().unwrap();
-    assert_eq!(
-        (
-            binding.action_type.as_str(),
-            binding.field.as_str(),
-            &binding.value
-        ),
-        ("consign", "card_id", &json!(piece.key()))
-    );
+    assert!(actions.iter().any(|a| a.action_type == "consign" &&
+        a.bindings.contains(&TableBinding::cards("hand", "card_id"))));
+    assert!(hand.cards.iter().any(|tile| tile.instance_id.as_deref() == Some(&piece.key())));
+    let offer = before.allowed_actions.iter().find(|a| a.action_type == "consign").unwrap();
+    assert!(hand.cards.iter().all(|tile| offer.payload_schema.to_string().contains(tile.instance_id.as_deref().unwrap())));
     for v in [&audience, &other] {
         let projected = b.project(v.clone());
         let json = serde_json::to_value(&projected).unwrap();
