@@ -105,6 +105,9 @@ pub(crate) struct Board {
     pub deck: Vec<Card>,
     pub hands: Vec<Vec<Card>>,
     pub cash: Vec<u32>,
+    /// 仅供本席核对封盘前后余额。旧存档缺失时省略。
+    #[serde(default)]
+    pub before_close: Vec<u32>,
     pub gallery: Vec<Vec<Card>>,
     pub counts: [u8; 5],
     pub awards: Vec<[u32; 5]>,
@@ -150,6 +153,7 @@ impl Board {
             deck: Vec::new(),
             hands: vec![vec![]; n],
             cash: vec![150; n],
+            before_close: Vec::new(),
             gallery: vec![vec![]; n],
             counts: [0; 5],
             awards: vec![],
@@ -206,6 +210,7 @@ impl Board {
         for hand in &mut self.gallery {
             hand.clear();
         }
+        self.before_close.clear();
         self.counts = [0; 5];
         self.lot.clear();
         for _ in 0..count {
@@ -262,6 +267,7 @@ impl Board {
         }
         self.awards.push(awards);
         let prices = self.total_prices();
+        self.before_close.clone_from(&self.cash);
         for (cash, gallery) in self.cash.iter_mut().zip(&self.gallery) {
             let mut balance = i64::from(*cash);
             for card in gallery {

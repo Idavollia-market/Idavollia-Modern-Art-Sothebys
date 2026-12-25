@@ -3,7 +3,7 @@
 use crate::{
     actions::Choice,
     cards::{Card, FAMILIES},
-    state::{Board, Stage},
+    state::{Board, Mode, Stage},
 };
 use alloc::{format, string::String, vec, vec::Vec};
 use plugin_sdk::abi::*;
@@ -76,6 +76,11 @@ impl Board {
             json!({"card_id":card.key(),"family":art.family as u8,"method":art.method as u8,"crowns":art.crowns,"stolen":art.stolen})
         }).collect::<Vec<_>>();
         let mut data = json!({"cash":self.cash[i],"hand":hand,"sealed_bid":(self.stage==Stage::Sealed).then_some(self.responses[i]).flatten()});
+        if matches!(self.stage, Stage::RoundEnd | Stage::Finished)
+            && let Some(before) = self.before_close.get(i)
+        {
+            data["before_close"] = json!(before);
+        }
         data.as_object_mut().unwrap().retain(|key, value| {
             !value.is_null()
                 && !(matches!(key.as_str(), "hand") && value.as_array().is_some_and(|a| a.is_empty()))
@@ -122,7 +127,10 @@ impl Board {
             Stage::Sealed if self.stolen_lot() => {
                 "黑边暗标：主持人以外的每一席密封出价，最低者拿牌并收回出价，其余人付款。".into()
             }
-            Stage::Sealed => "所有人密封出价，齐标后同时公开。".into(),
+            Stage::Sealed if self.mode == Mode::Book =>
+                "密标最高者付款，同价从主持人起按座次优先。".into(),
+            Stage::Sealed =>
+                "密标最高者得画，所有人按出价付给银行。同价从主持人下家起优先。".into(),
         };
         instruction
     }

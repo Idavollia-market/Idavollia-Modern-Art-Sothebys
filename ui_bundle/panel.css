@@ -45,3 +45,8 @@ th[data-family="4"]::before { background: #b45360; }
 details { margin-top: 6px; }
 summary { padding: 4px 0; color: #ebc995; cursor: pointer; font-size: .85rem; }
 @media (max-width: 350px) { main { padding: 10px; } th, td { padding-inline: 2px; } }
+#closing, #balance, #payment, #ranking { font-size:.86rem; line-height:1.55; overflow-wrap:anywhere }
+#closing, #payment:not(:empty), #balance { margin-top:6px; color:#f2d79f }
+#ranking h2 { margin-top:8px; font-size:1rem }
+#ranking ol { padding:0; list-style:none; margin:.25rem 0 }
+#ranking li:first-child { color:#f2d79f }

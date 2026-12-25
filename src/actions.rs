@@ -445,6 +445,18 @@ impl Board {
         } else {
             format!("{who} 以 {price} 万得标《{titles}》。")
         };
+        if bank_only {
+            self.last.push_str(if stolen { "其余竞标者按各自报价付给银行。" }
+                else { "所有竞标者按各自报价付给银行。" });
+        } else if price > 0 {
+            let recipient = |i: usize| if i == buyer { "银行" } else { self.seats[i].display_name.as_str() };
+            if self.original != self.seller {
+                self.last.push_str(&format!("{}收 {} 万，{}收 {} 万。",
+                    recipient(self.original), price / 2, recipient(self.seller), price - price / 2));
+            } else {
+                self.last.push_str(&format!("{}收 {price} 万。", recipient(self.seller)));
+            }
+        }
         let base = self.gallery[buyer].len();
         let assets = self.lot.iter().map(|c| c.art().asset()).collect::<Vec<_>>();
         self.gallery[buyer].append(&mut self.lot);

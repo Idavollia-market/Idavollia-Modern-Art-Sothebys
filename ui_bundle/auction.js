@@ -19,6 +19,7 @@ const bidDraft = window.connectDraft((state, message) => {
   passButton.disabled = state.busy || passButton.hidden
   amount.disabled = state.busy || document.querySelector('#amount-field').hidden
   result.textContent = message
+  previewPayment()
 })
 let lotKey = ''
 
@@ -53,7 +54,36 @@ function lotCard(item, families) {
   return card
 }
 
+let currentView
+function previewPayment() {
+  const payment = document.querySelector('#payment')
+  payment.textContent = ''
+  if (!currentView) return
+  const {private_state: mine, public_state: state, phase, viewer_id: me} = currentView
+  if (phase === 'sealed' && mine?.sealed_bid != null) {
+    payment.textContent = '本席已交密标，等待开标。金额可在私密底牌中核对。'
+    return
+  }
+  const action = offers.find(o => o.action_type !== 'pass')
+  if (!action || !Number.isInteger(mine?.cash)) return
+  const price = action.action_type === 'buy' ? state.price : amount.valueAsNumber
+  if (!Number.isInteger(price) || (action.action_type !== 'buy' && !amount.validity.valid)) return
+  const stolen = state.lot?.some(card => card.stolen)
+  const bank = phase === 'sealed' && (stolen || state.mode !== 'book')
+  const rule = stolen ? '落标付款，得标退回' : bank ? '无论是否得标均付款' :
+    phase === 'price' ? '无人承购时自购' : '得标时付款'
+  let info = rule + ' · 支付后余 ' + (mine.cash - price) + ' 万'
+  if (!bank && state.original_seller !== state.seller && price > 0) {
+    const share = Math.floor(price / 2)
+    const recipient = id => id === me ? '银行' : currentView.players.find(p => p.actor_id === id)?.display_name
+    info += ' · ' + recipient(state.original_seller) + '收 ' + share + ' 万，' + recipient(state.seller) + '收 ' + (price - share) + ' 万'
+  }
+  payment.textContent = info
+}
+amount.addEventListener('input', previewPayment)
+
 function update(view, readOnly) {
+  currentView = readOnly ? undefined : view
   const state = view.public_state
   const key = JSON.stringify(state.lot ?? [])
   if (key !== lotKey) {
@@ -95,6 +125,7 @@ function update(view, readOnly) {
   passButton.hidden = !pass
   passButton.disabled = !pass || bidDraft.busy
   passButton.textContent = pass?.label || ''
+  previewPayment()
 }
 
 function submit(offer) {

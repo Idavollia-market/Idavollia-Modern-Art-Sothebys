@@ -293,6 +293,8 @@ fn joint_consignors_split_odd_proceeds_and_rotate_from_partner() {
             );
         }
         assert_eq!(b.cash, expected);
+        assert!(b.last.contains("收 2 万") && b.last.contains("收 3 万"));
+        assert_eq!(b.last.contains("银行"), buyer != 1);
         assert_eq!(b.gallery[buyer], [card(4701), card(4705)]);
         assert_eq!(b.turn, 3);
     }
@@ -415,6 +417,12 @@ fn market_rewards_presence_priority_history_and_crowns_and_caps_fines() {
     assert_eq!(b.awards[2], [20, 10, 0, 30, 0]);
     assert_eq!(b.total_prices(), [50, 10, 30, 70, 20]);
     assert_eq!(b.cash, [430, 0, 330]);
+    let seat = b.project(viewer("p1", ViewerAccess::Player));
+    assert_eq!(seat.private_state["before_close"], 150);
+    assert_eq!(seat.private_state["cash"], 0);
+    assert!(seat.public_state.get("final_cash").is_none());
+    let guest = b.project(viewer("viewer", ViewerAccess::Spectator));
+    assert!(!json!(guest).to_string().contains("before_close"));
     b.round = 4;
     b.gallery = vec![vec![], vec![], vec![]];
     b.cash = vec![250, 100, 250];
@@ -422,6 +430,8 @@ fn market_rewards_presence_priority_history_and_crowns_and_caps_fines() {
     b.close_round(0, &mut vec![]);
     assert_eq!(b.awards[3], [0; 5]);
     assert_eq!(b.victory().unwrap().winner_ids, ["p0", "p2"]);
+    let guest = b.project(viewer("viewer", ViewerAccess::Spectator));
+    assert_eq!(guest.public_state["final_cash"], json!([250,100,250]));
 }
 
 #[test]
