@@ -83,6 +83,11 @@ function update(view, readOnly) {
     amount.max = String(bounds.maximum)
     amount.placeholder = amount.min + '–' + amount.max
     document.querySelector('#amount-label').textContent = primary.label
+  } else {
+    // 报价上限可能反映本席余额，切席时连同输入提示一起清空。
+    amount.value = ''
+    for (const attr of ['min', 'max', 'placeholder']) amount.removeAttribute(attr)
+    document.querySelector('#amount-label').textContent = ''
   }
   submitButton.hidden = !primary
   submitButton.disabled = !primary || bidDraft.busy
